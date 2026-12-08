@@ -1,0 +1,28 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สแกนใบปะ</title>
+<style>body{font-family:sans-serif;margin:0;background:#111;color:#fff;text-align:center}
+#r{width:100%;max-width:480px;margin:auto}#log{padding:8px;font-size:18px}
+.ok{color:#6f6}.bad{color:#f66}input{font-size:20px;width:70%}</style></head><body>
+<div id="r"></div><div id="log">กำลังเปิดกล้อง…</div>
+<p><input id="m" placeholder="พิมพ์เลขออเดอร์เอง"> <button onclick="send(m.value)">ส่ง</button></p>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const URL_='https://script.google.com/macros/s/AKfycbwaNXjosBC42bOuKBICw_jRAzZS6ktsidu5ym5jrTQYRImT2qnxfoQ1mz7n0dc10CFm/exec';
+// TOKEN ไม่เขียนในไฟล์ (repo สาธารณะใครก็เห็น) — ถามครั้งแรกบนมือถือแล้วจำไว้ในเครื่อง
+let TOKEN=localStorage.getItem('tk');
+if(!TOKEN){TOKEN=prompt('Makro#015');if(TOKEN)localStorage.setItem('tk',TOKEN.trim());}
+let last='', lastT=0;
+async function send(o){
+  try{
+    const r=await fetch(URL_,{method:'POST',body:JSON.stringify({token:TOKEN,order:o})}); // text/plain ไม่ติด CORS preflight
+    const j=await r.json();
+    log(j.ok?(j.duplicate?'ซ้ำ (อยู่ในคิวแล้ว) '+o:'เข้าคิวแล้ว '+o):'ผิดพลาด: '+j.error, j.ok);
+    if(j.ok&&navigator.vibrate)navigator.vibrate(100);
+  }catch(e){log('ส่งไม่ได้: '+e.message+' | '+URL_.slice(0,45),false)}
+}
+function log(t,ok){const l=document.getElementById('log');l.textContent=t;l.className=ok?'ok':'bad'}
+new Html5Qrcode('r').start({facingMode:'environment'},{fps:10,qrbox:250},txt=>{
+  if(txt===last&&Date.now()-lastT<4000)return; last=txt;lastT=Date.now(); send(txt);
+},()=>{}).then(()=>log('พร้อมสแกน',true)).catch(e=>log('เปิดกล้องไม่ได้ (ต้องเป็น https)',false));
+</script></body></html>
